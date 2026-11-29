@@ -25,6 +25,35 @@ const CARD_CATEGORY_TO_ID_PREFIX = new Map([
 ]);
 
 let currentCardCategory = 0;
+const cardSearchFields = new Map();
+
+// Only these TSV columns describe the second image. Deck backs and divider fronts
+// have no searchable card text of their own.
+function isBackField(category, index) {
+  return (category === 'Hero Character Cards' && index >= 9 && index <= 13) ||
+    ((category === 'Villain Character Cards' || category === 'Ennead Character Cards') && index >= 9 && index <= 15) ||
+    (category === 'Events' && index >= 8 && index <= 16) ||
+    (category === 'Critical Events' && index >= 4 && index <= 12);
+}
+
+function setCardSide(cardElement, flipped) {
+  const card = $(cardElement);
+  card.toggleClass('flipped', flipped);
+  card.children('.cardImage').eq(0).toggle(!flipped);
+  card.children('.cardImage').eq(1).toggle(flipped);
+}
+
+function preferredPlainSide(cardElement, matches) {
+  const fields = cardSearchFields.get(cardElement.id) || [];
+  let frontMatch = false;
+  let backMatch = false;
+  for (const field of fields) {
+    if (!matches(field.value)) continue;
+    if (field.back) backMatch = true;
+    else frontMatch = true;
+  }
+  return backMatch && !frontMatch;
+}
 
 // Load first set of card data (the rest will follow)
 setTimeout(function () {
@@ -95,6 +124,11 @@ function loadCards(tsvData, dataGroup) {
   for (let i = firstDataLine; i < dataLines.length; i++) {
     // Separate out the values by splitting the line by tabs
     const cardData = dataLines[i].split('\t');
+    cardSearchFields.set(buildUniqueId(CARD_CATEGORY_TO_ID_PREFIX.get(dataGroup), i),
+      cardData.map((value, index) => ({
+        value,
+        back: isBackField(dataGroup, index)
+      })));
 
     // Get image path differently depending on the category (due to spreadsheet formatting)
     let imagePath1, imagePath2, folderName, fileName;
@@ -289,10 +323,8 @@ function loadCards(tsvData, dataGroup) {
     // Once all the cards have been generated...
     // Flip cards when needed
     $('.flippable .cardImage').click(function() {
-      // Mark as flipped
-      $(this).parent().toggleClass('flipped');
-      // Toggle image
-      $(this).parent().children('.cardImage').toggle();
+      const card = $(this).parent();
+      setCardSide(card, !card.hasClass('flipped'));
     });
     // If there's already something in the search bar, do a search
     submitSearch();
@@ -306,6 +338,8 @@ $(".searchInput").on("input", function (e) {
     submitSearch();
   }
 })
+
+$("#flipResults").on("change", submitSearch);
 
 // Submit search and do any pre/post processing (like counting the results)
 function submitSearch() {
@@ -328,6 +362,12 @@ function executeSearch() {
   } else {
     searchUrl.searchParams.delete("regex");
   }
+  const flipResults = $("#flipResults").is(":checked");
+  if (flipResults) {
+    searchUrl.searchParams.set("flip_results", "true");
+  } else {
+    searchUrl.searchParams.delete("flip_results");
+  }
   window.history.replaceState({}, "", searchUrl);
   // Regex will be entirely literal, no replacements
   // Check if regex checkbox is checked
@@ -340,6 +380,7 @@ function executeSearch() {
         // Get card content (text of cardDetails element basically) and test against RegExp search
         if (regex.test($(this).text())) {
           $(this).show();
+          setCardSide(this, flipResults && preferredPlainSide(this, value => regex.test(value)));
         }
         else {
           $(this).hide();
@@ -368,6 +409,7 @@ function executeSearch() {
     // See if the card content contains the query
     if (cardContent.includes(foldedQuery)) {
       $(this).show();
+      setCardSide(this, flipResults && preferredPlainSide(this, value => foldSearchText(value).includes(foldedQuery)));
     }
     else {
       $(this).hide();
@@ -403,7 +445,9 @@ window.addEventListener("load", () => {
   const searchParams = new URLSearchParams(document.location.search);
   const query = searchParams.get("q");
   const regexParam = searchParams.get("regex");
+  const flipResultsParam = searchParams.get("flip_results");
   $("#regex").prop("checked", regexParam?.toLowerCase() === "true");
+  $("#flipResults").prop("checked", flipResultsParam?.toLowerCase() === "true");
   if (query) {
     $(".searchInput").val(query);
   }
