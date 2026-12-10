@@ -476,9 +476,33 @@ function getUserImageAdjustments(areaName) {
   let adjustments = {
     xOffset: xOffset,
     yOffset: yOffset,
-    scale: scale
+    scale: scale,
+    rotation: getImageRotation(areaName)
   }
   return adjustments;
+}
+
+function getImageRotation(purpose = "mainArt") {
+  return Number($(getImagePurposeSelector('inputImageRotation', purpose)).val()) || 0;
+}
+
+function setImageRotation(value, purpose = "mainArt") {
+  const slider = $(getImagePurposeSelector('inputImageRotation', purpose));
+  slider.val(Number(value) || 0);
+  slider.next('.rangeText').val(slider.val());
+}
+
+function drawImageWithRotation(image, x, y, width, height, degrees) {
+  if (!degrees) {
+    ctx.drawImage(image, x, y, width, height);
+    return;
+  }
+
+  ctx.save();
+  ctx.translate(x + width / 2, y + height / 2);
+  ctx.rotate(degrees * Math.PI / 180);
+  ctx.drawImage(image, -width / 2, -height / 2, width, height);
+  ctx.restore();
 }
 
 // Function to handle creating and providing information about a region to draw an image inside
@@ -608,7 +632,7 @@ function drawArtInCroppedArea(areaName) {
   }
 
   // Finally, draw the image to the canvas!
-  ctx.drawImage(image, drawX, drawY, drawWidth, drawHeight);
+  drawImageWithRotation(image, drawX, drawY, drawWidth, drawHeight, adjustments.rotation);
 
   // Release clip
   ctx.restore();
@@ -710,6 +734,8 @@ function parseJSONData(data) {
     $('.inputImageScale').val(100);
   }
 
+  setImageRotation(data.ImageRotation);
+
   // this is complicated to allow for the fact that suddenly can be either a string or a boolean, depending on how people input it
   if ($('#suddenly').length > 0) {
     if ('Suddenly' in data) {
@@ -761,6 +787,7 @@ function parseJSONData(data) {
   } else {
     $(getImagePurposeSelector(IMAGE_ZOOM, NEMESIS_ICON)).val(0);
   }
+  setImageRotation(data.NemesisRotation, NEMESIS_ICON);
   if('BackgroundArtURL' in data && data.BackgroundArtURL.length != 0) {
     loadedUserImages[BACKGROUND_ART] = new Image();
     loadedUserImages[BACKGROUND_ART].crossOrigin = "Anonymous";
@@ -791,6 +818,7 @@ function parseJSONData(data) {
   } else {
     $(getImagePurposeSelector(IMAGE_ZOOM, BACKGROUND_ART)).val(0);
   }
+  setImageRotation(data.BackgroundArtRotation, BACKGROUND_ART);
   if('ForegroundArtURL' in data && data.ForegroundArtURL.length != 0) {
     loadedUserImages[FOREGROUND_ART] = new Image();
     loadedUserImages[FOREGROUND_ART].crossOrigin = "Anonymous";
@@ -821,36 +849,25 @@ function parseJSONData(data) {
   } else {
     $(getImagePurposeSelector(IMAGE_ZOOM, FOREGROUND_ART)).val(0);
   }
-  if('NameLogoURL' in data && data.NameLogoURL.length != 0) {
-    loadedUserImages[NAME_LOGO] = new Image();
-    loadedUserImages[NAME_LOGO].crossOrigin = "Anonymous";
-    loadedUserImages[NAME_LOGO].src = data.NameLogoURL;
-    loadedUserImages[NAME_LOGO].onload = function () {
-      // Once the Image has loaded, redraw the canvas so it immediately appears
-      drawCardCanvas();
-    }
+  setImageRotation(data.ForegroundArtRotation, FOREGROUND_ART);
+  const logoPrefix = CARD_CATEGORY === HERO_CHAR ? 'CharacterLogo' : 'NameLogo';
+  const logoURL = data[logoPrefix + 'URL'] ?? data.NameLogoURL;
+  const logoX = data[logoPrefix + 'X'] ?? data.NameLogoX;
+  const logoY = data[logoPrefix + 'Y'] ?? data.NameLogoY;
+  const logoZoom = data[logoPrefix + 'Zoom'] ?? data.NameLogoZoom;
+  if (logoURL) {
+    const image = new Image();
+    image.crossOrigin = "Anonymous";
+    image.onload = drawCardCanvas;
+    image.src = logoURL;
+    loadedUserImages[NAME_LOGO] = image;
   } else {
     loadedUserImages[NAME_LOGO] = null;
   }
-  if('NameLogoX' in data) {
-    $(getImagePurposeSelector(IMAGE_X, NAME_LOGO)).val(data.NameLogoX);
-  } else {
-    $(getImagePurposeSelector(IMAGE_X, NAME_LOGO)).val(0);
-  }
-  if('NameLogoY' in data) {
-    $(getImagePurposeSelector(IMAGE_Y, NAME_LOGO)).val(data.NameLogoY);
-  } else {
-    $(getImagePurposeSelector(IMAGE_Y, NAME_LOGO)).val(0);
-  }
-  if('NameLogoZoom' in data) {
-    let zoomVal = parseInt(data.NameLogoZoom);
-    if (zoomVal == NaN) {
-      zoomVal = 0;
-    }
-    $(getImagePurposeSelector(IMAGE_ZOOM, NAME_LOGO)).val(zoomVal);
-  } else {
-    $(getImagePurposeSelector(IMAGE_ZOOM, NAME_LOGO)).val(0);
-  }
+  $(getImagePurposeSelector(IMAGE_X, NAME_LOGO)).val(logoX ?? 0);
+  $(getImagePurposeSelector(IMAGE_Y, NAME_LOGO)).val(logoY ?? 0);
+  $(getImagePurposeSelector(IMAGE_ZOOM, NAME_LOGO)).val(parseInt(logoZoom) || 0);
+  setImageRotation(data[logoPrefix + 'Rotation'] ?? data.NameLogoRotation, NAME_LOGO);
 
   // Villain Character card fields
   if('Description' in data) {
@@ -909,6 +926,7 @@ function outputJSONData(category="basic") {
       "ImageX": ${JSON.stringify($('.inputImageOffsetX').val())},
       "ImageY": ${JSON.stringify($('.inputImageOffsetY').val())},
       "ImageZoom": ${JSON.stringify($('.inputImageScale').val())},
+      "ImageRotation": ${getImageRotation()},
       "Suddenly": ${isChecked('#suddenly')}
     },`;
   } else if (category == HERO_CHAR && FACE == "back") {
@@ -920,6 +938,7 @@ function outputJSONData(category="basic") {
         "BackgroundArtX": ${JSON.stringify($(getImagePurposeSelector(IMAGE_X, BACKGROUND_ART)).val())},
         "BackgroundArtY": ${JSON.stringify($(getImagePurposeSelector(IMAGE_Y, BACKGROUND_ART)).val())},
         "BackgroundArtZoom": ${JSON.stringify($(getImagePurposeSelector(IMAGE_ZOOM, BACKGROUND_ART)).val())},
+        "BackgroundArtRotation": ${getImageRotation(BACKGROUND_ART)},
         "ShowBorder": ${isChecked('#inputDisplayBorder')}
       }`
     } else if (category == HERO_CHAR) {
@@ -934,18 +953,22 @@ function outputJSONData(category="basic") {
         "NemesisX": ${JSON.stringify($(getImagePurposeSelector(IMAGE_X, NEMESIS_ICON)).val())},
         "NemesisY": ${JSON.stringify($(getImagePurposeSelector(IMAGE_Y, NEMESIS_ICON)).val())},
         "NemesisZoom": ${JSON.stringify($(getImagePurposeSelector(IMAGE_ZOOM, NEMESIS_ICON)).val())},
+        "NemesisRotation": ${getImageRotation(NEMESIS_ICON)},
         "BackgroundArtURL": ${JSON.stringify(extractImageURL(BACKGROUND_ART))},
         "BackgroundArtX": ${JSON.stringify($(getImagePurposeSelector(IMAGE_X, BACKGROUND_ART)).val())},
         "BackgroundArtY": ${JSON.stringify($(getImagePurposeSelector(IMAGE_Y, BACKGROUND_ART)).val())},
         "BackgroundArtZoom": ${JSON.stringify($(getImagePurposeSelector(IMAGE_ZOOM, BACKGROUND_ART)).val())},
+        "BackgroundArtRotation": ${getImageRotation(BACKGROUND_ART)},
         "ForegroundArtURL": ${JSON.stringify(extractImageURL(FOREGROUND_ART))},
         "ForegroundArtX": ${JSON.stringify($(getImagePurposeSelector(IMAGE_X, FOREGROUND_ART)).val())},
         "ForegroundArtY": ${JSON.stringify($(getImagePurposeSelector(IMAGE_Y, FOREGROUND_ART)).val())},
         "ForegroundArtZoom": ${JSON.stringify($(getImagePurposeSelector(IMAGE_ZOOM, FOREGROUND_ART)).val())},
+        "ForegroundArtRotation": ${getImageRotation(FOREGROUND_ART)},
         "CharacterLogoURL": ${JSON.stringify(extractImageURL(NAME_LOGO))},
         "CharacterLogoX": ${JSON.stringify($(getImagePurposeSelector(IMAGE_X, NAME_LOGO)).val())},
         "CharacterLogoY": ${JSON.stringify($(getImagePurposeSelector(IMAGE_Y, NAME_LOGO)).val())},
         "CharacterLogoZoom": ${JSON.stringify($(getImagePurposeSelector(IMAGE_ZOOM, NAME_LOGO)).val())},
+        "CharacterLogoRotation": ${getImageRotation(NAME_LOGO)},
         "ShowBorder": ${isChecked('#inputDisplayBorder')},
         "VariantToggle": ${isChecked('#inputVariantToggle')},
         "WhiteVariantText": ${isChecked('#inputVariantColor')}
@@ -960,18 +983,22 @@ function outputJSONData(category="basic") {
         "NemesisX": ${JSON.stringify($(getImagePurposeSelector(IMAGE_X, NEMESIS_ICON)).val())},
         "NemesisY": ${JSON.stringify($(getImagePurposeSelector(IMAGE_Y, NEMESIS_ICON)).val())},
         "NemesisZoom": ${JSON.stringify($(getImagePurposeSelector(IMAGE_ZOOM, NEMESIS_ICON)).val())},
+        "NemesisRotation": ${getImageRotation(NEMESIS_ICON)},
         "BackgroundArtURL": ${JSON.stringify(extractImageURL(BACKGROUND_ART))},
         "BackgroundArtX": ${JSON.stringify($(getImagePurposeSelector(IMAGE_X, BACKGROUND_ART)).val())},
         "BackgroundArtY": ${JSON.stringify($(getImagePurposeSelector(IMAGE_Y, BACKGROUND_ART)).val())},
         "BackgroundArtZoom": ${JSON.stringify($(getImagePurposeSelector(IMAGE_ZOOM, BACKGROUND_ART)).val())},
+        "BackgroundArtRotation": ${getImageRotation(BACKGROUND_ART)},
         "ForegroundArtURL": ${JSON.stringify(extractImageURL(FOREGROUND_ART))},
         "ForegroundArtX": ${JSON.stringify($(getImagePurposeSelector(IMAGE_X, FOREGROUND_ART)).val())},
         "ForegroundArtY": ${JSON.stringify($(getImagePurposeSelector(IMAGE_Y, FOREGROUND_ART)).val())},
         "ForegroundArtZoom": ${JSON.stringify($(getImagePurposeSelector(IMAGE_ZOOM, FOREGROUND_ART)).val())},
+        "ForegroundArtRotation": ${getImageRotation(FOREGROUND_ART)},
         "NameLogoURL": ${JSON.stringify(extractImageURL(NAME_LOGO))},
         "NameLogoX": ${JSON.stringify($(getImagePurposeSelector(IMAGE_X, NAME_LOGO)).val())},
         "NameLogoY": ${JSON.stringify($(getImagePurposeSelector(IMAGE_Y, NAME_LOGO)).val())},
         "NameLogoZoom": ${JSON.stringify($(getImagePurposeSelector(IMAGE_ZOOM, NAME_LOGO)).val())},
+        "NameLogoRotation": ${getImageRotation(NAME_LOGO)},
         "SetupText": ${JSON.stringify($('#inputSetup').val())},
         "GameText": ${JSON.stringify($('#inputEffect').val())},
         "GameTextSize": ${JSON.stringify($('#inputEffectTextSize').val())},
@@ -995,7 +1022,8 @@ function outputJSONData(category="basic") {
         "ImageURL": ${JSON.stringify(extractImageURL())},
         "ImageX": ${JSON.stringify($('.inputImageOffsetX').val())},
         "ImageY": ${JSON.stringify($('.inputImageOffsetY').val())},
-        "ImageZoom": ${JSON.stringify($('.inputImageScale').val())}
+        "ImageZoom": ${JSON.stringify($('.inputImageScale').val())},
+        "ImageRotation": ${getImageRotation()}
       }`;
     }
   $('#jsonInput').val(outputJSON);

@@ -64,6 +64,7 @@ $('#inputImageFile').on('input', function () {
   $('.inputImageOffsetX').prop('value', '0');
   $('.inputImageOffsetY').prop('value', '0');
   $('.inputImageScale').prop('value', '100');
+  setImageRotation(0);
 });
 
 /*
@@ -177,7 +178,7 @@ function drawCardArt() {
   drawY += drawHeight * imageOffsetY / 100;
 
   // Finally, draw the image to the canvas!
-  ctx.drawImage(cardArtImage, drawX, drawY, drawWidth, drawHeight);
+  drawImageWithRotation(cardArtImage, drawX, drawY, drawWidth, drawHeight, getImageRotation());
 }
 
 

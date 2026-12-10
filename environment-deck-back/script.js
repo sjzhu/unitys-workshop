@@ -126,7 +126,7 @@ function drawCardArt() {
   drawY += drawHeight * imageOffsetY / 100;
 
   // Finally, draw the image to the canvas!
-  ctx.drawImage(cardArtImage, drawX, drawY, drawWidth, drawHeight);
+  drawImageWithRotation(cardArtImage, drawX, drawY, drawWidth, drawHeight, getImageRotation());
 }
 
 function drawCardTitle() {

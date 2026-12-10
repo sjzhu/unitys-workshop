@@ -143,7 +143,7 @@
         <input type="file" accept="image/*" data-image-purpose="nameLogo" class="contentInput inputImageFile" id="">
         <details>
           <summary>Adjustment Controls</summary>
-          <!-- These ranges all represent percents, ex: 50 = 50% or times 0.5 -->
+          <!-- Position and zoom are percentages. Rotation is in degrees. -->
           <label for="inputImageOffsetX" style="margin-top: 10px;">X Position</label>
           <input type="range" data-image-purpose="nameLogo" class="contentInput inputImageOffsetX rangeSlider" min="-50" max="50" data-default="0">
           <input type="text" data-image-purpose="nameLogo" class="contentInput rangeText" data-default="0">
@@ -156,6 +156,10 @@
           <input type="range" data-image-purpose="nameLogo" class="contentInput inputImageScale rangeSlider" min="50" max="200" data-default="90">
           <input type="text" data-image-purpose="nameLogo" class="contentInput rangeText" data-default="90">
 
+          <label for="inputImageRotation-nameLogo">Rotation (°)</label>
+          <input type="range" id="inputImageRotation-nameLogo" data-image-purpose="nameLogo" class="contentInput inputImageRotation rangeSlider" min="-180" max="180" value="0" data-default="0">
+          <input type="text" aria-label="Rotation in degrees" data-image-purpose="nameLogo" class="contentInput rangeText" data-default="0">
+
           <button style="margin-top: 10px;" data-image-purpose="nameLogo" class="adjustmentResetButton clearImageButton">Clear Image and Adjustments</button>
         </details>
       </div>
@@ -167,7 +171,7 @@
         <input type="file" accept="image/*" data-image-purpose="topArt" class="contentInput inputImageFile" id="">
         <details>
           <summary>Adjustment Controls</summary>
-          <!-- These ranges all represent percents, ex: 50 = 50% or times 0.5 -->
+          <!-- Position and zoom are percentages. Rotation is in degrees. -->
           <label for="inputImageOffsetX" style="margin-top: 10px;">X Position</label>
           <input type="range" data-image-purpose="topArt" class="contentInput inputImageOffsetX rangeSlider" min="-50" max="50" data-default="0">
           <input type="text" data-image-purpose="topArt" class="contentInput rangeText" data-default="0">
@@ -180,6 +184,10 @@
           <input type="range" data-image-purpose="topArt" class="contentInput inputImageScale rangeSlider" min="50" max="500" data-default="100">
           <input type="text" data-image-purpose="topArt" class="contentInput rangeText" data-default="100">
 
+          <label for="inputImageRotation-topArt">Rotation (°)</label>
+          <input type="range" id="inputImageRotation-topArt" data-image-purpose="topArt" class="contentInput inputImageRotation rangeSlider" min="-180" max="180" value="0" data-default="0">
+          <input type="text" aria-label="Rotation in degrees" data-image-purpose="topArt" class="contentInput rangeText" data-default="0">
+
           <button style="margin-top: 10px;" data-image-purpose="topArt" class="adjustmentResetButton clearImageButton">Clear Image and Adjustments</button>
         </details>
       </div>
@@ -189,7 +197,7 @@
         <input type="file" accept="image/*" data-image-purpose="leftArt" class="contentInput inputImageFile" id="">
         <details>
           <summary>Adjustment Controls</summary>
-          <!-- These ranges all represent percents, ex: 50 = 50% or times 0.5 -->
+          <!-- Position and zoom are percentages. Rotation is in degrees. -->
           <label for="inputImageOffsetX" style="margin-top: 10px;">X Position</label>
           <input type="range" data-image-purpose="leftArt" class="contentInput inputImageOffsetX rangeSlider" min="-50" max="50" data-default="0">
           <input type="text" data-image-purpose="leftArt" class="contentInput rangeText" data-default="0">
@@ -202,6 +210,10 @@
           <input type="range" data-image-purpose="leftArt" class="contentInput inputImageScale rangeSlider" min="50" max="500" data-default="100">
           <input type="text" data-image-purpose="leftArt" class="contentInput rangeText" data-default="100">
 
+          <label for="inputImageRotation-leftArt">Rotation (°)</label>
+          <input type="range" id="inputImageRotation-leftArt" data-image-purpose="leftArt" class="contentInput inputImageRotation rangeSlider" min="-180" max="180" value="0" data-default="0">
+          <input type="text" aria-label="Rotation in degrees" data-image-purpose="leftArt" class="contentInput rangeText" data-default="0">
+
           <button style="margin-top: 10px;" data-image-purpose="leftArt" class="adjustmentResetButton clearImageButton">Clear Image and Adjustments</button>
         </details>
       </div>
@@ -211,7 +223,7 @@
         <input type="file" accept="image/*" data-image-purpose="rightArt" class="contentInput inputImageFile">
         <details>
           <summary>Adjustment Controls</summary>
-          <!-- These ranges all represent percents, ex: 50 = 50% or times 0.5 -->
+          <!-- Position and zoom are percentages. Rotation is in degrees. -->
           <label for="inputImageOffsetX" style="margin-top: 10px;">X Position</label>
           <input type="range" data-image-purpose="rightArt" class="contentInput inputImageOffsetX rangeSlider" min="-50" max="50" data-default="0">
           <input type="text" data-image-purpose="rightArt" class="contentInput rangeText" data-default="0">
@@ -223,6 +235,10 @@
           <label for="inputImageScale">Zoom</label>
           <input type="range" data-image-purpose="rightArt" class="contentInput inputImageScale rangeSlider" min="50" max="500" data-default="100">
           <input type="text" data-image-purpose="rightArt" class="contentInput rangeText" data-default="100">
+
+          <label for="inputImageRotation-rightArt">Rotation (°)</label>
+          <input type="range" id="inputImageRotation-rightArt" data-image-purpose="rightArt" class="contentInput inputImageRotation rangeSlider" min="-180" max="180" value="0" data-default="0">
+          <input type="text" aria-label="Rotation in degrees" data-image-purpose="rightArt" class="contentInput rangeText" data-default="0">
 
           <button style="margin-top: 10px;" data-image-purpose="rightArt" class="adjustmentResetButton clearImageButton">Clear Image and Adjustments</button>
         </details>
