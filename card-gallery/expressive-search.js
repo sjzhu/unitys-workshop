@@ -835,7 +835,7 @@ class AdvancedGameTextCond extends Condition {
     this.regexp = regexp;
   }
   match(c) {
-    return regexMatch(c.advancedGameText, this.regexp) || regexMatch(c.advancedGameText, this.regexp);
+    return regexMatch(c.advancedGameText, this.regexp) || regexMatch(c.backAdvancedGameText, this.regexp);
   }
 }
 
@@ -1312,9 +1312,69 @@ function expressiveSearch(queryString) {
 function filterCards(query) {
   for (let card of cards) {
     if (query.match(card)) {
-      $(`#${card.id}`).show()
+      const element = $(`#${card.id}`).show();
+      const sides = $("#flipResults").is(":checked") ? matchingSides(query, card) : 0;
+      setCardSide(element, (sides & 2) !== 0 && (sides & 1) === 0);
     } else {
       $(`#${card.id}`).hide()
     }
   }
+}
+
+// A matching condition contributes the side where its value is printed. Conditions
+// on shared metadata (set, type, quantity, etc.) do not choose a side. If several
+// positive conditions match, the front wins whenever one of them matches there.
+function matchingSides(cond, card) {
+  if (cond instanceof NotCond) return 0;
+  if (cond instanceof AndCond) {
+    return cond.children.reduce((sides, child) => sides | matchingSides(child, card), 0);
+  }
+  if (cond instanceof OrCond) {
+    return (cond.cond1.match(card) ? matchingSides(cond.cond1, card) : 0) |
+      (cond.cond2.match(card) ? matchingSides(cond.cond2, card) : 0);
+  }
+
+  const front = value => regexMatch(value, cond.regexp);
+  const list = value => listRegexMatch(value, cond.regexp);
+  const sides = (frontMatches, backMatches) => (frontMatches ? 1 : 0) | (backMatches ? 2 : 0);
+  const critical = card.type === 'critical event';
+
+  if (cond instanceof DeckNameCond) return critical ? 2 : 0;
+  if (cond instanceof CharacterNameCond) {
+    return sides(!critical && subArrayOverlapRegexMatch(card.crunchedCharacterName, cond.regexList),
+      (critical && subArrayOverlapRegexMatch(card.crunchedCharacterName, cond.regexList)) ||
+      subArrayOverlapRegexMatch(card.crunchedBackCharacterName, cond.regexList));
+  }
+  if (cond instanceof TitleCond) {
+    return sides(cond.match(card), false);
+  }
+  if (cond instanceof VariantCond) return sides(front(card.variant), false);
+  if (cond instanceof DescriptionCond) return sides(!critical && front(card.description),
+    (critical && front(card.description)) || front(card.backDescription));
+  if (cond instanceof DateCond) return sides(front(card.date), false);
+  if (cond instanceof KeywordCond) return sides(!critical && list(card.keywords),
+    (critical && list(card.keywords)) || list(card.backKeywords));
+  if (cond instanceof HpCond) return sides(!critical && numberMatch(card.hp, cond.num, cond.relationship),
+    (critical && numberMatch(card.hp, cond.num, cond.relationship)) || numberMatch(card.backHp, cond.num, cond.relationship));
+  if (cond instanceof NemesisIconCond) return sides(!critical && list(card.nemesisIcons),
+    (critical && list(card.nemesisIcons)) || list(card.backNemesisIcons));
+  if (cond instanceof InnatePowerNameCond) return sides(front(card.innatePowerName), false);
+  if (cond instanceof InnatePowerEffectCond) return sides(front(card.innatePowerEffect), false);
+  if (cond instanceof SetupCond) return sides(!critical && front(card.setup), critical && front(card.setup));
+  if (cond instanceof GameTextCond) return sides(!critical && front(card.gameText) || front(card.eventRuleEffect),
+    (critical && front(card.gameText)) || front(card.backGameText));
+  if (cond instanceof AdvancedGameTextCond) return sides(!critical && front(card.advancedGameText),
+    (critical && front(card.advancedGameText)) || front(card.backAdvancedGameText));
+  if (cond instanceof FeaturedIssueCond) return sides(front(card.featuredIssue), false);
+  if (cond instanceof FlavorTextCond) return sides(front(card.flavorText), false);
+  if (cond instanceof FlavorTextAttributionCond) return sides(front(card.flavorTextAttribution), false);
+  if (cond instanceof IncapCaptionCond) return sides(false, front(card.incapCaption));
+  if (cond instanceof IncapOptionCond) return sides(false, list(card.incapOptions));
+  if (cond instanceof IncapFeaturedIssueCond) return sides(false, front(card.incapFeaturedIssue));
+  if (cond instanceof CollectionFlavorTextCond) return sides(false, front(card.collectionFlavorText));
+  if (cond instanceof CollectionFeaturedIssueCond) return sides(false, front(card.collectionFeaturedIssue));
+  if (cond instanceof RewardTitleCond) return sides(false, front(card.rewardATitle) || front(card.rewardBTitle));
+  if (cond instanceof RewardFlavorTextCond) return sides(false, front(card.rewardAFlavorText) || front(card.rewardBFlavorText));
+  if (cond instanceof RewardGameTextCond) return sides(false, front(card.rewardAGameText) || front(card.rewardBGameText));
+  return 0;
 }
